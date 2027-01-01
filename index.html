@@ -1,0 +1,497 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apon Technologies — NoteGenius</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      --blur-amount: 14px;
+    }
+
+    /* Lighter blur on mobile for locked 60fps */
+    @media (max-width: 768px) {
+      :root {
+        --blur-amount: 8px;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #05070d;
+      color: #f1f5f9;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.45s var(--ease-spring);
+    }
+
+    body.about-mode {
+      background-color: #000000;
+    }
+
+    /* GPU-only radial-gradient aurora (ZERO expensive filter: blur() repaints) */
+    .aurora-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.55s var(--ease-spring);
+      contain: strict;
+    }
+
+    body.about-mode .aurora-layer {
+      opacity: 0;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      pointer-events: none;
+    }
+
+    .orb-1 {
+      width: 720px;
+      height: 720px;
+      top: -220px;
+      left: -200px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.34) 0%, rgba(56, 189, 248, 0.12) 38%, transparent 70%);
+      animation: driftA 22s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 760px;
+      height: 760px;
+      top: -40px;
+      right: -240px;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.32) 0%, rgba(168, 85, 247, 0.10) 40%, transparent 70%);
+      animation: driftB 26s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 680px;
+      height: 680px;
+      bottom: -240px;
+      left: 24%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.28) 0%, rgba(99, 102, 241, 0.08) 42%, transparent 70%);
+      animation: driftC 24s ease-in-out infinite alternate;
+    }
+
+    @keyframes driftA {
+      0%   { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(60px, 40px, 0); }
+    }
+    @keyframes driftB {
+      0%   { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-65px, 48px, 0); }
+    }
+    @keyframes driftC {
+      0%   { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(45px, -50px, 0); }
+    }
+
+    /* Subtle optical grid */
+    .mesh-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+      transition: opacity 0.45s var(--ease-spring);
+    }
+
+    body.about-mode .mesh-grid {
+      opacity: 0;
+    }
+
+    /* Pointer glow (desktop mouse only, pure transform3d — zero layout reflow) */
+    #cursor-glow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 380px;
+      height: 380px;
+      margin-left: -190px;
+      margin-top: -190px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(129, 140, 248, 0.05) 38%, transparent 70%);
+      opacity: 0;
+      transform: translate3d(-999px, -999px, 0);
+      will-change: transform, opacity;
+      transition: opacity 0.3s ease;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      #cursor-glow {
+        display: none !important;
+      }
+    }
+
+    body.about-mode #cursor-glow {
+      opacity: 0 !important;
+    }
+
+    /* Optimized Glass Surfaces */
+    .glass-surface {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.028) 100%);
+      backdrop-filter: blur(var(--blur-amount)) saturate(150%);
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(150%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 18px 42px rgba(0, 0, 0, 0.38);
+    }
+
+    .glass-nav {
+      background: rgba(12, 16, 28, 0.68);
+      backdrop-filter: blur(var(--blur-amount)) saturate(160%);
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+      transform: translateZ(0);
+    }
+
+    body.about-mode .glass-nav {
+      background: rgba(10, 10, 10, 0.9);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Contact Cards: fast GPU-only hover transitions */
+    .glass-card-link {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.024) 100%);
+      backdrop-filter: blur(var(--blur-amount)) saturate(145%);
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: var(--glass-highlight), 0 12px 28px rgba(0, 0, 0, 0.34);
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.32s var(--ease-spring), border-color 0.28s ease, background-color 0.28s ease;
+    }
+
+    .glass-card-link::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.13) 50%, transparent 75%);
+      transform: translate3d(-115%, 0, 0);
+      transition: transform 0.6s var(--ease-spring);
+      pointer-events: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .glass-card-link:hover::before {
+        transform: translate3d(115%, 0, 0);
+      }
+      .glass-card-link:hover {
+        transform: translate3d(0, -5px, 0);
+        border-color: rgba(255, 255, 255, 0.32);
+      }
+    }
+
+    .glass-card-link:active {
+      transform: translate3d(0, -1px, 0) scale(0.985);
+    }
+
+    /* Nav active pill slider */
+    .nav-tabs {
+      position: relative;
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    #nav-pill-slider {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.34), rgba(168, 85, 247, 0.34));
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.4s var(--ease-spring), width 0.4s var(--ease-spring);
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    /* NoteGenius Showcase Card (optimized — no mask-composite spin!) */
+    .notegenius-stage {
+      perspective: 1000px;
+    }
+
+    .notegenius-card {
+      position: relative;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+      transition: transform 0.28s var(--ease-spring), border-color 0.3s ease;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 100%);
+      backdrop-filter: blur(var(--blur-amount)) saturate(160%);
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 24px 60px rgba(0, 0, 0, 0.52),
+        0 0 60px rgba(56, 189, 248, 0.14);
+    }
+
+    .notegenius-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.65), rgba(255, 255, 255, 0.08), rgba(168, 85, 247, 0.65));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0.7;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .notegenius-card:hover::after {
+      opacity: 1;
+    }
+
+    /* Static radial glow inside card instead of blur-3xl divs */
+    .card-glow-top {
+      position: absolute;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 460px;
+      height: 360px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .card-glow-bottom {
+      position: absolute;
+      bottom: -110px;
+      right: 12%;
+      width: 380px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.2) 0%, transparent 68%);
+      pointer-events: none;
+    }
+
+    .float-slow {
+      animation: floatY 5.2s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50%      { transform: translate3d(0, -8px, 0); }
+    }
+
+    .notegenius-img-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: 2.25rem;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58), 0 0 32px rgba(56, 189, 248, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .notegenius-img-wrap img {
+      transform: scale(1.22);
+      transition: transform 0.5s var(--ease-spring);
+      will-change: transform;
+    }
+
+    .notegenius-card:hover .notegenius-img-wrap img {
+      transform: scale(1.27);
+    }
+
+    /* Ultra-smooth GPU-only page transitions (NO filter: blur()!) */
+    .page-view {
+      transition: opacity 0.34s var(--ease-spring), transform 0.34s var(--ease-spring);
+      will-change: opacity, transform;
+    }
+
+    .page-hidden {
+      display: none !important;
+    }
+
+    .page-leaving {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.99);
+    }
+
+    .page-entering {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0) scale(0.99);
+    }
+
+    /* Stagger reveal on load */
+    .reveal {
+      opacity: 0;
+      transform: translate3d(0, 16px, 0);
+      animation: revealUp 0.65s var(--ease-spring) forwards;
+    }
+    .delay-1 { animation-delay: 0.06s; }
+    .delay-2 { animation-delay: 0.14s; }
+    .delay-3 { animation-delay: 0.22s; }
+    .delay-4 { animation-delay: 0.30s; }
+
+    @keyframes revealUp {
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    /* Clean gradient text (static on mobile for efficiency) */
+    .text-gradient {
+      background: linear-gradient(120deg, #f8fafc 8%, #7dd3fc 48%, #c4b5fd 88%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Modal transition */
+    #playstore-modal {
+      transition: opacity 0.28s var(--ease-spring);
+    }
+    #playstore-modal .modal-panel {
+      transition: transform 0.34s var(--ease-spring), opacity 0.28s var(--ease-spring);
+      will-change: transform, opacity;
+    }
+    #playstore-modal.modal-closed {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #playstore-modal.modal-closed .modal-panel {
+      transform: translate3d(0, 12px, 0) scale(0.94);
+      opacity: 0;
+    }
+
+    /* Toast */
+    #toast {
+      transition: transform 0.32s var(--ease-spring), opacity 0.25s var(--ease-spring);
+      will-change: transform, opacity;
+    }
+    #toast.toast-hidden {
+      opacity: 0;
+      transform: translate3d(-50%, 14px, 0) scale(0.95);
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .float-slow, .reveal {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="relative min-h-screen flex flex-col">
+
+  <!-- GPU-light radial gradient aurora backdrop -->
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="mesh-grid" aria-hidden="true"></div>
+  <div id="cursor-glow" aria-hidden="true"></div>
+
+  <!-- Floating Glass Navbar -->
+  <header class="fixed top-4 left-0 right-0 z-40 px-4 sm:px-6 flex justify-center">
+    <nav class="glass-nav w-full max-w-5xl rounded-full px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+      <button type="button" id="brand-home-btn" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <span class="w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-br from-sky-400/30 to-violet-500/30 border border-white/25 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-105">
+          <i data-lucide="sparkles" class="w-4 h-4 text-sky-200"></i>
+        </span>
+        <span class="font-semibold tracking-tight text-sm sm:text-base text-white/95 whitespace-nowrap">
+          Apon <span class="text-sky-300/90 font-normal hidden sm:inline">Technologies</span>
+        </span>
+      </button>
+
+      <div class="nav-tabs" role="tablist" aria-label="Main navigation">
+        <div id="nav-pill-slider"></div>
+        <button type="button" role="tab" aria-selected="true" id="tab-home" data-route="home"
+          class="relative z-10 px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-white transition-colors whitespace-nowrap">
+          Home
+        </button>
+        <button type="button" role="tab" aria-selected="false" id="tab-about" data-route="about"
+          class="relative z-10 px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap">
+          About Us
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 flex-1 flex flex-col">
+
+    <!-- ================= HOME VIEW ================= -->
+    <section id="view-home" class="page-view w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 sm:pt-32 pb-16 flex flex-col items-center">
+
+      <!-- Top Brand Hero -->
+      <div class="text-center max-w-3xl mx-auto mb-10 sm:mb-14 reveal">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.07] border border-white/15 text-xs font-medium text-sky-200/95 mb-5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          App Studio &amp; Digital Experiences
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.06] mb-4">
+          <span class="text-gradient">Apon Technologies</span>
+        </h1>
+
+        <p class="text-sm sm:text-base text-slate-300/85 max-w-xl mx-auto leading-relaxed">
+          Crafting clean, fluid, high-transition apps and web experiences built for everyday speed.
+        </p>
+      </div>
+
+      <!-- MAIN FEATURE: Large Clickable NoteGenius App Logo -->
+      <div class="notegenius-stage w-full max-w-3xl mx-auto mb-16 sm:mb-20 reveal delay-2">
+        <div id="notegenius-trigger"
+          role="button"
+          tabindex="0"
+          aria-label="NoteGenius App — Click to open Google Play Store"
+          class="notegenius-card rounded-[2.25rem] p-7 sm:p-11 cursor-pointer group flex flex-col items-center text-center relative overflow-hidden">
+
+          <div class="card-glow-top" aria-hidden="true"></div>
+          <div class="card-glow-bottom" aria-hidden="true"></div>
+
+          <!-- Status pill (no nested backdrop-filter for faster FPS) -->
+          <div class="relative z-10 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] sm:text-xs font-medium text-sky-200 tracking-wide uppercase mb-7">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5 text-sky-300"></i>
+            Featured App
+          </div>
+
+          <!-- Large Floating NoteGenius Logo -->
+          <div class="relative z-10 float-slow mb-7">
+            <div class="notegenius-img-wrap w-48 h-48 sm:w-64 sm:h-64 md:w-72 md:h-72 mx-auto">
+              <img
+                src="data:image/webp;base64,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
